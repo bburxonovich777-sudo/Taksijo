@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>UZB TAXI PRO</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100dvh; overflow: hidden;
+      background: #050811; color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    #rotate-notice {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: rgba(5, 8, 17, 0.98);
+      flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px;
+    }
+    #rotate-notice h2 { color: #facc15; font-size: 20px; margin-bottom: 8px; }
+    #rotate-notice p { color: #cbd5e1; font-size: 13px; max-width: 320px; }
+    @media (orientation: portrait) { #rotate-notice { display: flex; } }
+
+    #game-wrap { position: relative; width: 100vw; height: 100dvh; overflow: hidden; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* BOSH MENYU */
+    #main-menu {
+      position: fixed; inset: 0; z-index: 45;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 12px 16px; pointer-events: none;
+      background: linear-gradient(95deg, rgba(5,8,17,0.82) 0%, rgba(5,8,17,0.12) 55%, rgba(5,8,17,0.78) 100%);
+    }
+    .menu-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .brand-box { pointer-events: auto; }
+    .brand-tag {
+      display: inline-block; background: #facc15; color: #050811;
+      font-weight: 950; font-size: 10px; padding: 2px 8px; border-radius: 999px; letter-spacing: 0.8px;
+    }
+    .brand-title { font-size: 30px; font-weight: 950; color: #ffffff; letter-spacing: 0.6px; line-height: 1.05; }
+    .brand-title span { color: #facc15; }
+    .brand-sub {
+      display: inline-block; margin-top: 4px; background: rgba(15,23,42,0.9);
+      border: 1px solid rgba(250,204,21,0.35); color: #cbd5e1;
+      font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 6px;
+    }
+
+    .top-right-pills { display: flex; align-items: center; gap: 7px; pointer-events: auto; }
+    .coin-pill {
+      background: #0b101b; border: 1.5px solid #facc15; border-radius: 10px;
+      padding: 5px 11px; font-size: 12px; font-weight: 900; color: #facc15;
+    }
+    .circle-icon-btn {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: #0b101b; border: 1.5px solid rgba(255,255,255,0.2);
+      color: #fff; font-size: 15px; display: flex; align-items: center; justify-content: center;
+    }
+
+    .menu-bottom { display: flex; justify-content: flex-end; align-items: flex-end; gap: 10px; }
+    .menu-cta-stack { display: flex; flex-direction: column; gap: 7px; pointer-events: auto; min-width: 225px; }
+    .card-action-btn {
+      background: #0b101b; border: 1.5px solid rgba(250,204,21,0.45); border-radius: 11px;
+      padding: 8px 12px; color: #fff; text-align: left;
+      display: flex; align-items: center; gap: 9px;
+    }
+    .card-action-btn .t1 { font-size: 12px; font-weight: 900; display: block; color: #facc15; }
+    .card-action-btn .t2 { font-size: 10px; color: #cbd5e1; font-weight: 700; }
+
+    .start-big-btn {
+      background: #facc15; border: 2px solid #fef08a; border-radius: 13px;
+      padding: 11px 20px; color: #050811; text-align: left; pointer-events: auto;
+    }
+    .start-big-btn .b1 { font-size: 18px; font-weight: 950; display: block; }
+    .start-big-btn .b2 { font-size: 10.5px; font-weight: 800; color: #1e293b; }
+
+    /* MODALLAR */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; z-index: 70;
+      background: rgba(5, 8, 17, 0.9); backdrop-filter: blur(8px);
+      padding: 12px; gap: 10px; align-items: center; justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+
+    #transport-modal { justify-content: flex-start; align-items: stretch; }
+    .left-tabs { display: flex; flex-direction: column; gap: 6px; width: 136px; }
+    .side-back-btn {
+      width: 38px; height: 38px; border-radius: 10px; background: #1e293b;
+      border: 1.5px solid #facc15; color: #facc15; font-size: 17px; font-weight: 900;
+    }
+    .tab-btn {
+      background: #111827; border: 1px solid #334155; color: #e2e8f0;
+      padding: 8px 9px; border-radius: 9px; font-size: 10.5px; font-weight: 900; text-align: left;
+    }
+    .tab-btn.active { background: #facc15; color: #050811; border-color: #fef08a; }
+
+    .catalog-panel {
+      width: 450px; max-width: 68vw; background: #0b101b;
+      border: 1.5px solid #334155; border-radius: 13px; padding: 11px; overflow-y: auto;
+    }
+    .veh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .veh-card {
+      background: #131c2e; border: 1.5px solid #293548; border-radius: 9px;
+      padding: 7px; display: flex; flex-direction: column; justify-content: space-between; min-height: 70px;
+    }
+    .veh-card.selected { border-color: #facc15; background: rgba(250,204,21,0.14); }
+    .veh-name { font-size: 11px; font-weight: 900; color: #fff; }
+    .veh-badge { font-size: 9px; font-weight: 900; padding: 2px 4px; border-radius: 4px; text-align: center; background: #facc15; color: #050811; }
+    .veh-price { font-size: 9.5px; font-weight: 800; color: #38bdf8; }
+
+    .dialog-card {
+      width: 100%; max-width: 540px; background: #0b101b;
+      border: 1.5px solid #facc15; border-radius: 14px; padding: 13px; max-height: 92dvh; overflow-y: auto;
+    }
+    .chip-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 5px; }
+    .chip-opt {
+      background: #131c2e; border: 1.5px solid #293548; color: #e2e8f0;
+      padding: 7px 6px; border-radius: 9px; font-size: 10.5px; font-weight: 900; text-align: center;
+    }
+    .chip-opt.active { border-color: #facc15; background: rgba(250,204,21,0.18); color: #facc15; }
+
+    /* O'YIN HUD */
+    #in-game-hud {
+      display: none; position: fixed; inset: 0; z-index: 20; pointer-events: none;
+      padding: env(safe-area-inset-top, 6px) env(safe-area-inset-right, 10px) env(safe-area-inset-bottom, 8px) env(safe-area-inset-left, 10px);
+    }
+    #in-game-hud.active { display: block; }
+
+    .hud-top-bar {
+      position: absolute; top: 6px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+    }
+    .hud-card {
+      background: rgba(8, 12, 22, 0.88); border: 1px solid rgba(250,204,21,0.32);
+      border-radius: 10px; padding: 5px 9px; pointer-events: auto;
+    }
+    .hud-stats { display: flex; flex-wrap: wrap; gap: 7px; font-size: 10px; font-weight: 800; }
+    .c-gold { color: #facc15; } .c-cyan { color: #38bdf8; } .c-red { color: #f87171; } .c-green { color: #4ade80; }
+
+    .order-top-card {
+      background: rgba(8, 12, 22, 0.94); border: 1.5px solid #facc15; border-radius: 10px;
+      padding: 5px 9px; font-size: 10px; font-weight: 800; color: #fff; pointer-events: auto;
+      display: flex; align-items: center; gap: 6px; max-width: 390px;
+    }
+    .order-top-card .badge-job {
+      background: #facc15; color: #050811; font-weight: 950; font-size: 9px;
+      padding: 2px 6px; border-radius: 5px; white-space: nowrap;
+    }
+    .order-top-card .dist-num { color: #4ade80; font-weight: 900; font-size: 9.5px; }
+
+    #real-map-box {
+      position: absolute; top: 48px; left: 10px;
+      width: 118px; height: 146px;
+      background: rgba(6, 10, 18, 0.92);
+      border: 1.5px solid rgba(250, 204, 21, 0.65);
+      border-radius: 10px; overflow: hidden;
+      pointer-events: auto;
+    }
+    #real-map-canvas { width: 100%; height: 100%; display: block; }
+
+    #antiradar-alert {
+      display: none; position: absolute; top: 48px; left: 136px;
+      background: rgba(220, 38, 38, 0.92); border: 1.5px solid #fecaca;
+      color: #fff; padding: 4px 9px; border-radius: 8px;
+      font-size: 10px; font-weight: 900; letter-spacing: 0.4px;
+    }
+    #antiradar-alert.show { display: block; }
+
+    .right-tools {
+      position: absolute; top: 48px; right: 10px;
+      display: flex; flex-direction: column; gap: 4px; pointer-events: auto;
+    }
+    .tool-chip {
+      background: rgba(8, 12, 22, 0.9); border: 1px solid rgba(148,163,184,0.3);
+      color: #f8fafc; padding: 4px 8px; border-radius: 8px; font-size: 10px; font-weight: 800; text-align: left;
+    }
+    .tool-chip.ready-green { border-color: #22c55e; color: #86efac; background: rgba(22,163,74,0.38); }
+    .tool-chip.mp-on { border-color: #38bdf8; color: #7dd3fc; background: rgba(2,132,199,0.28); }
+
+    #proximity-bar {
+      display: none; position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%);
+      z-index: 30; pointer-events: auto; gap: 6px;
+    }
+    #proximity-bar.show { display: flex; }
+    .prox-btn {
+      background: #080c16; border: 1.5px solid #facc15; color: #facc15;
+      padding: 6px 12px; border-radius: 10px; font-size: 10.5px; font-weight: 900;
+    }
+
+    /* PASTKI QORA BOSHQARUV TUGMALARI */
+    .bottom-deck {
+      position: absolute; bottom: 8px; left: 10px; right: 10px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+    }
+    .steer-row, .pedal-row { display: flex; gap: 8px; pointer-events: auto; align-items: flex-end; }
+
+    .blk-steer {
+      width: 54px; height: 54px; border-radius: 14px;
+      background: #080a0f; border: 2px solid #262b38;
+      color: #e2e8f0; font-size: 18px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .blk-steer.pressed { background: #1c2230; border-color: #facc15; transform: scale(0.95); }
+
+    .center-actions { display: flex; gap: 5px; pointer-events: auto; align-items: center; }
+    .key-btn {
+      height: 38px; padding: 0 8px; border-radius: 10px;
+      background: #080a0f; border: 1.5px solid #262b38;
+      color: #cbd5e1; font-size: 10px; font-weight: 900;
+      display: flex; align-items: center; gap: 3px;
+    }
+    .key-btn.active { border-color: #22c55e; color: #4ade80; }
+    .key-btn.locked { border-color: #facc15; color: #facc15; }
+    .key-btn.warn { border-color: #ef4444; color: #f87171; background: rgba(239,68,68,0.18); }
+
+    .speed-readout {
+      background: #080a0f; border: 1.5px solid #262b38;
+      border-radius: 10px; padding: 4px 10px; text-align: center; min-width: 70px;
+    }
+    .speed-readout .sv { font-size: 16px; font-weight: 950; color: #fff; display: block; line-height: 1.05; }
+    .speed-readout .su { font-size: 8.5px; color: #94a3b8; font-weight: 800; }
+
+    .mt-gears { display: none; flex-direction: column; gap: 3px; }
+    .mt-gears.show { display: flex; }
+    .mt-btn {
+      width: 32px; height: 24px; border-radius: 6px;
+      background: #080a0f; border: 1.5px solid #334155; color: #facc15; font-size: 11px; font-weight: 900;
+    }
+
+    .blk-brake {
+      width: 54px; height: 52px; border-radius: 13px;
+      background: #080a0f; border: 2px solid #332024;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .blk-brake::after {
+      content: ""; width: 22px; height: 12px; border-radius: 3px;
+      border: 2px solid #ef4444; background: rgba(239,68,68,0.18);
+    }
+    .blk-brake.pressed { background: #1c1013; border-color: #ef4444; transform: scale(0.95); }
+
+    .blk-gas {
+      width: 60px; height: 64px; border-radius: 14px;
+      background: #080a0f; border: 2px solid #1f3329;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .blk-gas::after {
+      content: ""; width: 16px; height: 32px; border-radius: 4px;
+      border: 2px solid #22c55e; background: rgba(34,197,94,0.18);
+    }
+    .blk-gas.pressed { background: #102118; border-color: #22c55e; transform: scale(0.95); }
+
+    .yt-row { display: flex; gap: 7px; margin: 8px 0; }
+    .yt-row input {
+      flex: 1; background: #020617; border: 1px solid #334155;
+      color: #fff; border-radius: 8px; padding: 7px 9px; font-size: 11.5px;
+    }
+    .yt-row button {
+      background: #facc15; color: #050811; border: none; border-radius: 8px;
+      padding: 7px 12px; font-weight: 900; font-size: 11.5px;
+    }
+    .yt-box { width: 100%; aspect-ratio: 16/9; background: #020617; border-radius: 9px; overflow: hidden; }
+    .yt-box iframe { width: 100%; height: 100%; border: 0; }
+
+    #toast {
+      position: fixed; top: 48px; left: 50%; transform: translateX(-50%); z-index: 95;
+      background: #080c16; border: 1.5px solid #facc15; color: #fef08a;
+      padding: 5px 13px; border-radius: 999px; font-size: 11px; font-weight: 800;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; white-space: nowrap;
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div id="rotate-notice">
+    <h2>TELEFONNI YONBOSH QILING</h2>
+    <p>UZB TAXI PRO gorizontal rejimda ishlaydi.</p>
+  </div>
+
+  <div id="game-wrap">
+    <div id="toast"></div>
+
+    <!-- BOSH MENYU -->
+    <div id="main-menu">
+      <div class="menu-top">
+        <div class="brand-box">
+          <span class="brand-tag">UZB TAXI</span>
+          <div class="brand-title">UZB TAXI <span>PRO</span></div>
+          <div class="brand-sub">VILOYAT TRASSA • GAZ • GAI • MULTIPLAYER</div>
+        </div>
+
+        <div class="top-right-pills">
+          <div class="coin-pill" id="menu-balance">50,000 so'm</div>
+          <button class="circle-icon-btn" id="btn-menu-fuel" title="Gaz">⛽</button>
+          <button class="circle-icon-btn" id="btn-menu-settings" title="Sozlamalar">⚙</button>
+          <button class="circle-icon-btn" id="btn-menu-monitor" title="Monitor">▶</button>
+        </div>
+      </div>
+
+      <div class="menu-bottom">
+        <div class="menu-cta-stack">
+          <button class="card-action-btn" id="btn-open-transport">
+            <span style="font-size:18px;">🚘</span>
+            <span>
+              <span class="t1">GARAJ / AVTOPARK</span>
+              <span class="t2" id="menu-selected-veh">COBALT • METAN (QIZIL)</span>
+            </span>
+          </button>
+          <button class="card-action-btn" id="btn-toggle-migalka">
+            <span style="font-size:18px;">🚨</span>
+            <span>
+              <span class="t1">MIGALKA</span>
+              <span class="t2" id="menu-migalka-status">O'chiq</span>
+            </span>
+          </button>
+        </div>
+
+        <button class="start-big-btn" id="btn-start-drive">
+          <span class="b1">BOSHLASH ▶</span>
+          <span class="b2">Zakazlar va yo'lga chiqish</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TRANSPORT KATALOGI -->
+    <div id="transport-modal" class="modal-overlay">
+      <div class="left-tabs">
+        <button class="side-back-btn" id="btn-close-transport">←</button>
+        <button class="tab-btn active" data-tab="transport">TRANSPORT</button>
+        <button class="tab-btn" data-tab="fuel">GAZ / BENZIN</button>
+        <button class="tab-btn" data-tab="radar">ANTIRADAR</button>
+      </div>
+      <div class="catalog-panel" id="catalog-body"></div>
+    </div>
+
+    <!-- REJIM TANLASH MODALI -->
+    <div id="mode-select-modal" class="modal-overlay">
+      <div class="dialog-card">
+        <h3 style="color:#facc15; font-size:15px; margin-bottom:6px;">ZAKAZ TURINI TANLANG</h3>
+        <p style="font-size:11px; color:#94a3b8; margin-bottom:10px;">Barcha viloyatlar bo'yicha marshrutlar sozlangan.</p>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <button class="veh-card" style="min-height:auto; text-align:left;" data-job="city_taxi">
+            <div class="veh-name">🚕 YO'LDA TAKSI (SHAHAR ICHI)</div>
+            <div class="veh-price">1 yo'lovchi • 3,500 so'm / km</div>
+          </button>
+          <button class="veh-card" style="min-height:auto; text-align:left;" data-job="regional_taxi">
+            <div class="veh-name">🚐 VILOYAT TAKSI (BARCHA VILOYATLAR)</div>
+            <div class="veh-price">3 yo'lovchi • 882919292922991929292 m xarita • 5,000 so'm / km</div>
+          </button>
+          <button class="veh-card" style="min-height:auto; text-align:left;" data-job="delivery">
+            <div class="veh-name">📦 DASTAVKA / POCHTA</div>
+            <div class="veh-price">Bagajga yuk • 4,200 so'm / km</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MULTIPLAYER MODALI -->
+    <div id="mp-modal" class="modal-overlay">
+      <div class="dialog-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="color:#38bdf8; font-size:14px;">🌐 MULTIPLAYER TIZIMI</h3>
+          <button class="tool-chip" id="btn-close-mp">Yopish</button>
+        </div>
+        <p style="font-size:11px; color:#cbd5e1; margin:8px 0;">
+          Server: <b>UZB-SERVER-01 (Toshkent / Samarqand / Navoiy)</b>
+        </p>
+        <div style="font-size:11px; color:#94a3b8; margin-bottom:10px;" id="mp-room-info">
+          Holat: Ulanmagan • Xaritada boshqa haydovchilar ko'rinadi
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="veh-card" style="min-height:auto; flex:1;" id="btn-mp-connect">
+            <div class="veh-name">MULTIPLAYERGA ULANISH</div>
+            <div class="veh-price">Boshqa moshinalar bilan birga haydash</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SOZLAMALAR MODALI -->
+    <div id="settings-modal" class="modal-overlay">
+      <div class="dialog-card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="color:#facc15; font-size:14px;">SOZLAMALAR</h3>
+          <button class="tool-chip" id="btn-close-settings">Yopish</button>
+        </div>
+
+        <div style="margin-top:8px;">
+          <span style="font-size:10px; color:#94a3b8; font-weight:800;">UZATMALAR QUTISI</span>
+          <div class="chip-row" id="set-trans-row" style="grid-template-columns: repeat(2, 1fr);">
+            <button class="chip-opt active" data-trans="auto">⚙️ AVTOMAT (AT)</button>
+            <button class="chip-opt" data-trans="manual">🕹 MEXANIKA (MT)</button>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <span style="font-size:10px; color:#94a3b8; font-weight:800;">RUL TURI</span>
+          <div class="chip-row" id="set-wheel-row" style="grid-template-columns: repeat(4, 1fr);">
+            <button class="chip-opt active" data-wheel="stock">STANDART</button>
+            <button class="chip-opt" data-wheel="sport">SPORT</button>
+            <button class="chip-opt" data-wheel="classic">KLASSIK</button>
+            <button class="chip-opt" data-wheel="lux">MERS / LUX</button>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <span style="font-size:10px; color:#94a3b8; font-weight:800;">KUN / TUN</span>
+          <div class="chip-row" id="set-time-row">
+            <button class="chip-opt active" data-time="day">☀️ KUNDUZI</button>
+            <button class="chip-opt" data-time="sunset">🌇 KECHKI</button>
+            <button class="chip-opt" data-time="night">🌙 TUNGI</button>
+          </div>
+        </div>
+
+        <div style="margin-top:8px;">
+          <span style="font-size:10px; color:#94a3b8; font-weight:800;">OB-HAVO / QISH (VIDEODAGIDEK)</span>
+          <div class="chip-row" style="grid-template-columns: repeat(4, 1fr);" id="set-weather-row">
+            <button class="chip-opt active" data-weather="clear">🌤 QURUQ</button>
+            <button class="chip-opt" data-weather="rain">🌧 YOMG'IR</button>
+            <button class="chip-opt" data-weather="snow">❄️ QOR + MUZ</button>
+            <button class="chip-opt" data-weather="winter_pro">🌨 QISH PRO</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- O'YIN HUD -->
+    <div id="in-game-hud">
+      <div class="hud-top-bar">
+        <div class="hud-card">
+          <div class="hud-stats">
+            <span class="c-gold" id="hud-bal">50,000 so'm</span>
+            <span class="c-green" id="hud-meter">Hisob: 0 so'm (0.0 km)</span>
+            <span class="c-cyan" id="hud-fuel">Metan: 100%</span>
+            <span class="c-red" id="hud-pen">Ball: 0.0/20</span>
+          </div>
+        </div>
+
+        <div class="order-top-card" id="top-order-card">
+          <span class="badge-job" id="order-badge">ZAKAZ</span>
+          <span id="order-text">Zakazga boring</span>
+          <span class="dist-num" id="order-dist">0 m</span>
+          <button class="tool-chip" id="btn-new-order" style="padding:2px 6px; font-size:9px;">Boshqa</button>
+        </div>
+
+        <div class="hud-card" style="display:flex; gap:5px; align-items:center;">
+          <button class="tool-chip" id="btn-open-mp">🌐 MP</button>
+          <button class="tool-chip" id="btn-switch-job">Rejim</button>
+          <button class="tool-chip" id="btn-hud-settings">⚙</button>
+          <button class="tool-chip" id="btn-back-garage">Garaj</button>
+        </div>
+      </div>
+
+      <div id="real-map-box">
+        <canvas id="real-map-canvas" width="118" height="146"></canvas>
+      </div>
+
+      <div id="antiradar-alert">📡 ANTIRADAR: RADAR YAQIN!</div>
+
+      <div id="proximity-bar">
+        <button class="prox-btn" id="prox-door-btn">ESHIK</button>
+        <button class="prox-btn" id="prox-win-btn">OYNA</button>
+        <button class="prox-btn" id="prox-trunk-btn">BAGAJ</button>
+      </div>
+
+      <div class="right-tools">
+        <button class="tool-chip" id="t-taxi-act">Zakaz: Yaqin boring</button>
+        <button class="tool-chip" id="t-refuel">Zaprafka: Uzoqda</button>
+        <button class="tool-chip" id="t-cam">Kamera: Salon</button>
+        <button class="tool-chip" id="t-mon">Salon Monitor</button>
+      </div>
+
+      <div class="bottom-deck">
+        <div class="steer-row">
+          <button class="blk-steer" id="c-left">◀</button>
+          <button class="blk-steer" id="c-right">▶</button>
+        </div>
+
+        <div class="center-actions">
+          <button class="key-btn locked" id="btn-key-lock">🔒 QULF</button>
+          <button class="key-btn" id="btn-key-ign">🔑 START</button>
+          <button class="key-btn" id="btn-hazard">🚨</button>
+          <button class="key-btn" id="c-horn">🔊</button>
+          <button class="key-btn active" id="c-light">💡</button>
+
+          <div class="speed-readout">
+            <span class="sv" id="c-spd">0</span>
+            <span class="su" id="c-gear">AT • N</span>
+          </div>
+
+          <div class="mt-gears" id="mt-gear-box">
+            <button class="mt-btn" id="btn-gear-up">+</button>
+            <button class="mt-btn" id="btn-gear-dn">-</button>
+          </div>
+        </div>
+
+        <div class="pedal-row">
+          <button class="blk-brake" id="c-brake" aria-label="Tormoz"></button>
+          <button class="blk-gas" id="c-gas" aria-label="Gaz"></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SALON MONITOR -->
+    <div id="monitor-modal" class="modal-overlay">
+      <div class="dialog-card" style="max-width:580px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="color:#facc15; font-size:14px;">SALON MONITORI — REAL VIDEO</h3>
+          <button class="tool-chip" id="close-mon">Yopish</button>
+        </div>
+        <div class="yt-row">
+          <input type="text" id="yt-input" placeholder="YouTube linkni qo'ying..." />
+          <button id="yt-play">Qo'yish</button>
+        </div>
+        <div class="yt-box">
+          <iframe id="yt-frame" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const VILOYATLAR = [
+      "Toshkent shahri", "Toshkent viloyati", "Samarqand", "Buxoro",
+      "Navoiy", "Andijon", "Farg'ona", "Namangan",
+      "Xorazm", "Qashqadaryo", "Surxondaryo", "Jizzax",
+      "Sirdaryo", "Qoraqalpog'iston"
+    ];
+
+    const vehicles = [
+      { id: 'cobalt', name: 'COBALT',       price: 0,      owned: true,  w: 1.94, h: 1.44, l: 4.48, color: 0xf8fafc, trim: 0x111827, maxSpd: 250, torque: 46, cabinY: 1.18, cabinZ: 0.22 },
+      { id: 'damas',  name: 'DAMAS',        price: 42000,  owned: false, w: 1.66, h: 1.88, l: 3.84, color: 0xf1f5f9, trim: 0x1e293b, maxSpd: 185, torque: 36, cabinY: 1.42, cabinZ: 0.30 },
+      { id: 'spark',  name: 'SPARK',        price: 50000,  owned: false, w: 1.62, h: 1.48, l: 3.64, color: 0x0284c7, trim: 0x0f172a, maxSpd: 215, torque: 42, cabinY: 1.16, cabinZ: 0.18 },
+      { id: 'gentra', name: 'GENTRA',       price: 85000,  owned: false, w: 1.84, h: 1.45, l: 4.54, color: 0x0f172a, trim: 0x090d16, maxSpd: 250, torque: 52, cabinY: 1.18, cabinZ: 0.22 },
+      { id: 'malibu', name: 'MALIBU 2',     price: 120000, owned: false, w: 2.02, h: 1.42, l: 4.92, color: 0xb91c1c, trim: 0x111827, maxSpd: 250, torque: 62, cabinY: 1.15, cabinZ: 0.26 },
+      { id: 'bus',    name: 'AVTOBUS',      price: 150000, owned: false, w: 2.58, h: 3.05, l: 9.40, color: 0x16a34a, trim: 0x0f172a, maxSpd: 170, torque: 34, cabinY: 2.35, cabinZ: 3.35 },
+      { id: 'kamaz',  name: 'KAMAZ / FURA', price: 190000, owned: false, w: 2.60, h: 3.45, l: 11.40, color: 0x1d4ed8, trim: 0x0f172a, maxSpd: 180, torque: 32, cabinY: 2.55, cabinZ: 3.65 }
+    ];
+
+    const state = {
+      mode: 'garage',
+      balance: 50000,
+      selectedCarId: 'cobalt',
+      hasAntiRadar: false,
+      multiplayerOn: false,
+      fuelType: 'metan',
+      fuelPct: 100,
+      penalty: 0.0,
+      camMode: 'cabin',
+      transMode: 'auto',
+      manualGear: 1,
+      wheelStyle: 'stock',
+      timeMode: 'day',
+      weather: 'winter_pro',
+      carLocked: true,
+      engineOn: false,
+      migalka: false,
+      hazardOn: false,
+      headlight: true,
+      doorsOpen: false,
+      windowsOpen: false,
+      trunkOpen: false,
+      hoodOpen: false,
+      speed: 0, lateralVel: 0, steer: 0, trailerAngle: 0,
+      left: false, right: false, gas: false, brake: false,
+      jobType: 'city_taxi',
+      jobPhase: 'pickup',
+      jobPassengerCount: 1,
+      viloyatIndex: 0,
+      ratePerKm: 3500,
+      tripKm: 0,
+      tripEarned: 0
+    };
+
+    function resetControls() {
+      state.left = false; state.right = false; state.gas = false; state.brake = false;
+      state.steer = 0; state.lateralVel = 0;
+      ['c-left', 'c-right', 'c-gas', 'c-brake'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('pressed');
+      });
+    }
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg; toastEl.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2400);
+    }
+
+    function getCurrentVeh() {
+      return vehicles.find(v => v.id === state.selectedCarId) || vehicles[0];
+    }
+
+    let audioCtx = null, engineOsc = null, engineGain = null;
+    function initEngineAudio() {
+      if (audioCtx) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass'; filter.frequency.value = 260;
+        engineOsc.type = 'sawtooth'; engineOsc.frequency.value = 38;
+        engineGain.gain.value = 0;
+        engineOsc.connect(filter); filter.connect(engineGain); engineGain.connect(audioCtx.destination);
+        engineOsc.start();
+      } catch (e) {}
+    }
+
+    // METAN QUYISHDA "PSSSSS" GAZ OVOZI
+    function playMetanHissSound() {
+      initEngineAudio();
+      if (!audioCtx) return;
+      const dur = 1.1;
+      const bufSize = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.65));
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      const bp = audioCtx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2800;
+      bp.Q.value = 1.2;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0.16, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      noise.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+      noise.start();
+      showToast("💨 PSSSSS... Metan gaz quyilmoqda!");
+    }
+
+    function playHornSound() {
+      initEngineAudio();
+      if (!audioCtx) return;
+      const o1 = audioCtx.createOscillator(), o2 = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o1.type = 'triangle'; o2.type = 'triangle';
+      o1.frequency.value = 415; o2.frequency.value = 520; g.gain.value = 0.08;
+      o1.connect(g); o2.connect(g); g.connect(audioCtx.destination);
+      o1.start(); o2.start();
+      setTimeout(() => { o1.stop(); o2.stop(); }, 200);
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdbeafe);
+    scene.fog = new THREE.FogExp2(0xe2e8f0, 0.0022);
+
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.08, 650);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.getElementById('game-wrap').prepend(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0xcbd5e1, 1.15);
+    scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    sunLight.position.set(45, 75, 35); sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    const sd = 70;
+    sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+    sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+    scene.add(sunLight);
+
+    const garageRoom = new THREE.Group();
+    const floorRoom = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72 }));
+    floorRoom.rotation.x = -Math.PI / 2; floorRoom.receiveShadow = true; garageRoom.add(floorRoom);
+    const padRing = new THREE.Mesh(new THREE.RingGeometry(3.4, 4.1, 36), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+    padRing.rotation.x = -Math.PI / 2; padRing.position.y = 0.02; garageRoom.add(padRing);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(24, 9, 0.4), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 }));
+    backWall.position.set(0, 4.5, -8.5); garageRoom.add(backWall);
+    scene.add(garageRoom);
+
+    const ROAD_HALF = 14.8;
+    const DITCH_X = 18.6;
+    const worldGroup = new THREE.Group(); worldGroup.visible = false; scene.add(worldGroup);
+
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.88 });
+    const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(720, 1240), groundMat);
+    groundMesh.rotation.x = -Math.PI / 2; groundMesh.position.y = -0.35; groundMesh.receiveShadow = true; worldGroup.add(groundMesh);
+
+    function makeProspektTex(winterMode) {
+      const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = winterMode ? '#cbd5e1' : '#1e232c'; ctx.fillRect(0, 0, 1024, 512);
+      ctx.fillStyle = winterMode ? '#ffffff' : '#e2e8f0'; ctx.fillRect(16, 0, 12, 512); ctx.fillRect(996, 0, 12, 512);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(504, 0, 6, 512); ctx.fillRect(514, 0, 6, 512);
+      ctx.fillStyle = winterMode ? '#475569' : '#cbd5e1';
+      for (let y = 16; y < 512; y += 84) {
+        ctx.fillRect(190, y, 8, 44);
+        ctx.fillRect(350, y, 8, 44);
+        ctx.fillRect(670, y, 8, 44);
+        ctx.fillRect(830, y, 8, 44);
+      }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 70);
+      return t;
+    }
+
+    const roadMat = new THREE.MeshStandardMaterial({ map: makeProspektTex(true), roughness: 0.65 });
+    const roadMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF * 2, 1240), roadMat);
+    roadMesh.rotation.x = -Math.PI / 2; roadMesh.position.y = 0.01; roadMesh.receiveShadow = true; worldGroup.add(roadMesh);
+
+    const iceZones = [{ zMin: -440, zMax: -360 }, { zMin: -175, zMax: -125 }, { zMin: 95, zMax: 155 }, { zMin: 340, zMax: 420 }];
+    const iceMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.45, roughness: 0.08 });
+    iceZones.forEach(iz => {
+      const im = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF * 1.92, iz.zMax - iz.zMin), iceMat);
+      im.rotation.x = -Math.PI / 2; im.position.set(0, 0.022, (iz.zMin + iz.zMax) / 2);
+      worldGroup.add(im);
+    });
+
+    // METAN ZAPRAFKALARDA GAI (YPX) POSTLARI
+    const gaiPosts = [];
+    const radarZones = [
+      { z: -290, speedLimit: 90, fined: false },
+      { z: -60,  speedLimit: 90, fined: false },
+      { z: 210,  speedLimit: 90, fined: false }
+    ];
+    radarZones.forEach(rz => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 4.6, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      post.position.set(16.0, 2.3, rz.z); worldGroup.add(post);
+      const camBox = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.42, 0.7), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      camBox.position.set(15.6, 4.4, rz.z); worldGroup.add(camBox);
+    });
+
+    const stations = [];
+    const stSpecs = [
+      { side: 1,  z: -320, kind: 'metan',  label: 'METAN ZAPRAFKA • GAI POSTI' },
+      { side: -1, z: -90,  kind: 'propan', label: 'PROPAN ZAPRAFKA (QORA)' },
+      { side: 1,  z: 180,  kind: 'metan',  label: 'METAN ZAPRAFKA • GAI POSTI' },
+      { side: -1, z: 430,  kind: 'propan', label: 'PROPAN ZAPRAFKA (QORA)' }
+    ];
+
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.7 });
+    const waterMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2, metalness: 0.3 });
+    const ditchMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+    const apronMat = new THREE.MeshStandardMaterial({ color: 0x262c38, roughness: 0.76 });
+
+    [-1, 1].forEach(side => {
+      const sideStops = stSpecs.filter(s => s.side === side).map(s => s.z).sort((a, b) => a - b);
+      let cursor = -600;
+      const buildSegment = (z1, z2) => {
+        const len = z2 - z1;
+        if (len <= 1) return;
+        const midZ = (z1 + z2) / 2;
+        const sw = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, len), curbMat);
+        sw.position.set(side * 16.1, 0.1, midZ); worldGroup.add(sw);
+        const db = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.42, len), ditchMat);
+        db.position.set(side * DITCH_X, -0.21, midZ); worldGroup.add(db);
+        const wt = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.14, len), waterMat);
+        wt.position.set(side * DITCH_X, -0.05, midZ); worldGroup.add(wt);
+      };
+      for (const sz of sideStops) {
+        buildSegment(cursor, sz - 15);
+        const apron = new THREE.Mesh(new THREE.BoxGeometry(17.0, 0.04, 30.0), apronMat);
+        apron.position.set(side * 23.0, 0.015, sz); worldGroup.add(apron);
+        cursor = sz + 15;
+      }
+      buildSegment(cursor, 600);
+    });
+
+    function makeBannerTex(text, bg, fg) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = fg; ctx.lineWidth = 8; ctx.strokeRect(6, 6, 500, 116);
+      ctx.fillStyle = fg; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(text, 256, 75);
+      return new THREE.CanvasTexture(c);
+    }
+
+    stSpecs.forEach(s => {
+      const x = s.side * 26.5;
+      const st = new THREE.Group();
+      const isMetan = s.kind === 'metan';
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.48, 12.0), new THREE.MeshStandardMaterial({ color: isMetan ? 0xdc2626 : 0x111827 }));
+      canopy.position.y = 4.4; st.add(canopy);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.1, 9.5), new THREE.MeshBasicMaterial({ map: makeBannerTex(s.label, isMetan ? '#991b1b' : '#090d16', '#facc15') }));
+      sign.position.set(-s.side * 4.1, 4.4, 0); st.add(sign);
+      [-3.2, 3.2].forEach(px => [-4.4, 4.4].forEach(pz => {
+        const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 4.3, 10), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+        pil.position.set(px, 2.15, pz); st.add(pil);
+      }));
+
+      // Metan zaprafkada GAI xodimi va svet-migalka
+      if (isMetan) {
+        const gai = new THREE.Group();
+        const gBody = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.65, 0.28), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        gBody.position.y = 1.02; gai.add(gBody);
+        const vest = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.34, 0.30), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
+        vest.position.y = 1.12; gai.add(vest);
+        const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d }));
+        gHead.position.y = 1.52; gai.add(gHead);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.10, 12), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+        cap.position.y = 1.66; gai.add(cap);
+        gai.position.set(-s.side * 5.2, 0, -4.5);
+        st.add(gai);
+        gaiPosts.push({ x: x - s.side * 5.2, z: s.z - 4.5, gai });
+      }
+
+      st.position.set(x, 0, s.z); worldGroup.add(st);
+      stations.push({ x, z: s.z, side: s.side, kind: s.kind, radius: 14.5 });
+    });
+
+    function makeRealHouseTex(wallHex, winHex, trimHex) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = wallHex; ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = trimHex; ctx.fillRect(0, 170, 512, 8); ctx.fillRect(0, 340, 512, 8);
+      for (let r = 0; r < 3; r++) {
+        const y = 32 + r * 170;
+        for (let col = 0; col < 4; col++) {
+          const x = 26 + col * 118;
+          ctx.fillStyle = trimHex; ctx.fillRect(x - 4, y - 4, 98, 96);
+          ctx.fillStyle = winHex; ctx.fillRect(x, y, 90, 88);
+          ctx.fillStyle = 'rgba(255,255,255,0.16)'; ctx.fillRect(x + 6, y + 6, 26, 76);
+        }
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    const palettes = [
+      { wall: '#e2e8f0', win: '#0f172a', trim: '#94a3b8', roof: 0x7c2d12, sokol: 0x334155 },
+      { wall: '#fef3c7', win: '#1e293b', trim: '#d97706', roof: 0x991b1b, sokol: 0x451a03 },
+      { wall: '#dbeafe', win: '#172554', trim: '#64748b', roof: 0x1e3a8a, sokol: 0x1e293b }
+    ];
+    const houseTexList = palettes.map(p => makeRealHouseTex(p.wall, p.win, p.trim));
+    const colliders = [];
+
+    function addRealHouse(x, z, w, h, d, pIdx) {
+      const p = palettes[pIdx % palettes.length];
+      const g = new THREE.Group();
+      const sokol = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.75, d + 0.3), new THREE.MeshStandardMaterial({ color: p.sokol, roughness: 0.85 }));
+      sokol.position.y = 0.38; g.add(sokol);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ map: houseTexList[pIdx % houseTexList.length], roughness: 0.6 }));
+      body.position.y = h / 2 + 0.75; g.add(body);
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.28, d + 0.6), new THREE.MeshStandardMaterial({ color: p.roof, roughness: 0.7 }));
+      cornice.position.y = h + 0.88; g.add(cornice);
+      const roofCap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, 0.65, d * 0.88), new THREE.MeshStandardMaterial({ color: p.roof, roughness: 0.75 }));
+      roofCap.position.y = h + 1.25; g.add(roofCap);
+      g.position.set(x, 0, z); worldGroup.add(g);
+      colliders.push({ x, z, hw: w / 2 + 0.4, hd: d / 2 + 0.4 });
+    }
+
+    for (let z = -520; z <= 520; z += 28) {
+      const nearSt = stSpecs.some(s => Math.abs(z - s.z) < 22);
+      const idx = Math.abs(Math.floor(z / 28));
+      if (!nearSt) {
+        addRealHouse(-26.5, z, 8.4, 7.2 + (idx % 3) * 2.4, 13.0, idx);
+        addRealHouse(26.5, z + 8, 8.6, 7.5 + ((idx + 1) % 3) * 2.4, 13.0, idx + 1);
+      }
+    }
+
+    const trafficLights = [];
+    [-250, -20, 240].forEach(tz => {
+      const bulbs = [];
+      [-1, 1].forEach(side => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 5.4, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        pole.position.set(side * 15.6, 2.7, tz); worldGroup.add(pole);
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        arm.position.set(side * 12.5, 5.1, tz); worldGroup.add(arm);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.45, 0.45), new THREE.MeshStandardMaterial({ color: 0x090d16 }));
+        box.position.set(side * 9.8, 4.9, tz); worldGroup.add(box);
+        const rB = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+        rB.position.set(side * 9.8, 5.32, tz + (side === 1 ? 0.24 : -0.24)); worldGroup.add(rB);
+        const yB = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), new THREE.MeshBasicMaterial({ color: 0x422006 }));
+        yB.position.set(side * 9.8, 4.9, tz + (side === 1 ? 0.24 : -0.24)); worldGroup.add(yB);
+        const gB = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), new THREE.MeshBasicMaterial({ color: 0x052e16 }));
+        gB.position.set(side * 9.8, 4.48, tz + (side === 1 ? 0.24 : -0.24)); worldGroup.add(gB);
+        bulbs.push({ rB, yB, gB });
+      });
+      trafficLights.push({ z: tz, state: 'green', bulbs, fined: false });
+    });
+
+    function buildHumanMesh(shirtColor, pantsColor) {
+      const h = new THREE.Group();
+      const legMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.8 });
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), legMat); legL.position.set(-0.11, 0.36, 0); h.add(legL);
+      const legR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.72, 0.18), legMat); legR.position.set(0.11, 0.36, 0); h.add(legR);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.62, 0.26), new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.7 }));
+      body.position.y = 1.02; h.add(body);
+      const armMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.7 });
+      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.56, 0.14), armMat); armL.position.set(-0.30, 1.0, 0); h.add(armL);
+      const armR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.56, 0.14), armMat); armR.position.set(0.30, 1.0, 0); h.add(armR);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 14), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 }));
+      head.position.y = 1.52; h.add(head);
+      return h;
+    }
+
+    const pickupGroup = new THREE.Group();
+    const waitGroup = new THREE.Group();
+    pickupGroup.add(waitGroup);
+    const beaconRing = new THREE.Mesh(new THREE.RingGeometry(1.2, 1.65, 24), new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide }));
+    beaconRing.rotation.x = -Math.PI / 2; beaconRing.position.y = 0.04;
+    pickupGroup.add(beaconRing);
+    worldGroup.add(pickupGroup);
+
+    const taxiMission = { x: 13.0, z: -120 };
+    function generateJobMission(isDropoff) {
+      while (waitGroup.children.length > 0) waitGroup.remove(waitGroup.children[0]);
+      state.viloyatIndex = (state.viloyatIndex + 1) % VILOYATLAR.length;
+      const zList = state.jobType === 'regional_taxi' ? [-490, -390, 380, 490] : [-280, -160, -50, 70, 210, 310];
+      let z = zList[Math.floor(Math.random() * zList.length)];
+      if (Math.abs(z - carRoot.position.z) < 70) z = carRoot.position.z - 180;
+      taxiMission.x = 13.0;
+      taxiMission.z = Math.max(-520, Math.min(520, z));
+      pickupGroup.position.set(taxiMission.x, 0, taxiMission.z);
+      beaconRing.material.color.setHex(isDropoff ? 0x22c55e : 0xfacc15);
+
+      if (!isDropoff) {
+        if (state.jobType === 'delivery') {
+          for (let i = 0; i < 3; i++) {
+            const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), new THREE.MeshStandardMaterial({ color: 0xd97706 }));
+            box.position.set((i - 1) * 0.65, 0.25, 0); waitGroup.add(box);
+          }
+        } else {
+          const cnt = state.jobType === 'regional_taxi' ? 3 : 1;
+          state.jobPassengerCount = cnt;
+          const shirtCols = [0x2563eb, 0xdc2626, 0x16a34a];
+          for (let i = 0; i < cnt; i++) {
+            const p = buildHumanMesh(shirtCols[i % 3], 0x1e293b);
+            p.position.set(0, 0, (i - (cnt - 1) / 2) * 0.85);
+            waitGroup.add(p);
+          }
+        }
+      }
+    }
+
+    const monCanvas = document.createElement('canvas'); monCanvas.width = 256; monCanvas.height = 144;
+    const monCtx = monCanvas.getContext('2d');
+    const monTex = new THREE.CanvasTexture(monCanvas);
+
+    const speedoCanvas = document.createElement('canvas'); speedoCanvas.width = 256; speedoCanvas.height = 128;
+    const speedoCtx = speedoCanvas.getContext('2d');
+    const speedoTex = new THREE.CanvasTexture(speedoCanvas);
+
+    function updateSalonScreens(t) {
+      monCtx.fillStyle = '#070b14'; monCtx.fillRect(0, 0, 256, 144);
+      const grad = monCtx.createLinearGradient(0, 0, 256, 144);
+      grad.addColorStop(0, '#1e3a8a'); grad.addColorStop(1, '#9a3412');
+      monCtx.fillStyle = grad; monCtx.fillRect(8, 8, 240, 108);
+      for (let b = 0; b < 14; b++) {
+        const bh = 18 + Math.abs(Math.sin(t * 5 + b * 0.7)) * 58;
+        monCtx.fillStyle = b % 2 === 0 ? '#facc15' : '#38bdf8';
+        monCtx.fillRect(20 + b * 16, 110 - bh, 11, bh);
+      }
+      monCtx.fillStyle = '#fff'; monCtx.font = 'bold 13px sans-serif';
+      monCtx.fillText('▶ UZB TAXI TV • LIVE', 16, 26);
+      monCtx.fillStyle = '#facc15'; monCtx.fillRect(8, 122, ((t * 25) % 240), 6);
+      monTex.needsUpdate = true;
+
+      speedoCtx.fillStyle = '#050810'; speedoCtx.fillRect(0, 0, 256, 128);
+      speedoCtx.strokeStyle = '#facc15'; speedoCtx.lineWidth = 4; speedoCtx.strokeRect(4, 4, 248, 120);
+      speedoCtx.fillStyle = '#facc15'; speedoCtx.font = 'bold 34px monospace';
+      speedoCtx.fillText(`${Math.round(Math.abs(state.speed))} km/h`, 18, 48);
+      speedoCtx.fillStyle = '#4ade80'; speedoCtx.font = 'bold 18px sans-serif';
+      speedoCtx.fillText(`UZATMA: ${state.transMode === 'auto' ? 'AT' : 'MT-' + state.manualGear}`, 18, 80);
+      speedoCtx.fillStyle = state.engineOn ? '#22c55e' : '#ef4444';
+      speedoCtx.fillText(state.engineOn ? 'MOTOR: YONIQ' : 'START BOSING', 18, 108);
+      speedoTex.needsUpdate = true;
+    }
+
+    const carRoot = new THREE.Group(); scene.add(carRoot);
+    const chassis = new THREE.Group(); carRoot.add(chassis);
+    let doorL = null, doorR = null, winL = null, winR = null, trunkPiv = null, hoodPiv = null, steerWheelGrp = null, trailerGrp = null;
+    let cabinPassList = [], cabinCargoList = [], beaconMesh = null, headLightBeam = null, hazardMeshes = [];
+
+    function makeCylinder(isMetan, len, rad) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: isMetan ? 0xdc2626 : 0x18181b, metalness: 0.5, roughness: 0.28 });
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len, 18), mat);
+      cyl.rotation.z = Math.PI / 2; g.add(cyl);
+      const capMat = new THREE.MeshStandardMaterial({ color: isMetan ? 0xfca5a5 : 0x52525b, metalness: 0.7 });
+      [-len / 2, len / 2].forEach(cx => {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(rad, 16, 12), capMat);
+        cap.position.x = cx; g.add(cap);
+      });
+      return g;
+    }
+
+    function buildSteeringWheel(style) {
+      const grp = new THREE.Group();
+      const col = style === 'sport' ? 0xef4444 : style === 'classic' ? 0x92400e : style === 'lux' ? 0xd4af37 : 0x111827;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.036, 12, 24), new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 }));
+      grp.add(rim);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.05, 14), new THREE.MeshStandardMaterial({ color: 0x090d16 }));
+      hub.rotation.x = Math.PI / 2; grp.add(hub);
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.04, 0.03), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+      grp.add(spoke);
+      return grp;
+    }
+
+    function rebuildCar() {
+      while (chassis.children.length > 0) chassis.remove(chassis.children[0]);
+      doorL = doorR = winL = winR = trunkPiv = hoodPiv = steerWheelGrp = trailerGrp = beaconMesh = headLightBeam = null;
+      cabinPassList = []; cabinCargoList = []; hazardMeshes = [];
+
+      const v = getCurrentVeh();
+      const paintMat = new THREE.MeshStandardMaterial({ color: v.color, metalness: 0.46, roughness: 0.28 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: v.trim, metalness: 0.35, roughness: 0.55 });
+      const seatMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.24, roughness: 0.1 });
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(v.w, 0.26, v.l), trimMat);
+      floor.position.set(0, 0.40, 0); chassis.add(floor);
+
+      // OLD KAPOT (METAN GAZ QUYISHDA OCHILADI)
+      hoodPiv = new THREE.Group();
+      hoodPiv.position.set(0, 0.98, -v.l * 0.45);
+      const hoodLid = new THREE.Mesh(new THREE.BoxGeometry(v.w * 0.88, 0.10, v.l * 0.24), paintMat);
+      hoodLid.position.set(0, 0.03, v.l * 0.12);
+      hoodPiv.add(hoodLid);
+      chassis.add(hoodPiv);
+
+      [[-0.44, -0.05], [0.44, -0.05], [-0.44, 0.78], [0.44, 0.78]].forEach(([sx, sz]) => {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.52), seatMat);
+        base.position.set(sx, 0.62, sz); chassis.add(base);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.58, 0.14), seatMat);
+        back.position.set(sx, 0.92, sz + 0.22); back.rotation.x = -0.14; chassis.add(back);
+      });
+
+      // ORQA BAGAJ QOPQOG'I (PROPAN GAZ QUYISHDA OCHILADI)
+      trunkPiv = new THREE.Group();
+      trunkPiv.position.set(0, 1.02, v.l * 0.44);
+      const trunkLid = new THREE.Mesh(new THREE.BoxGeometry(v.w * 0.90, 0.12, v.l * 0.26), paintMat);
+      trunkLid.position.set(0, 0.04, -v.l * 0.13);
+      trunkPiv.add(trunkLid);
+      chassis.add(trunkPiv);
+
+      if (state.fuelType === 'metan' || state.fuelType === 'propan') {
+        const tank = makeCylinder(state.fuelType === 'metan', Math.min(1.25, v.w * 0.58), 0.19);
+        tank.position.set(0, 0.70, v.l * 0.34); chassis.add(tank);
+      }
+
+      for (let i = 0; i < 2; i++) {
+        const cb = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.42), new THREE.MeshStandardMaterial({ color: 0xd97706 }));
+        cb.position.set((i === 0 ? -0.35 : 0.35), 0.72, v.l * 0.30);
+        cb.visible = state.jobType === 'delivery' && state.jobPhase === 'dropoff';
+        chassis.add(cb); cabinCargoList.push(cb);
+      }
+
+      if (v.id === 'bus') {
+        const busBody = new THREE.Mesh(new THREE.BoxGeometry(v.w, 1.35, v.l), paintMat);
+        busBody.position.set(0, 1.15, 0); chassis.add(busBody);
+
+        winL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, v.l * 0.52), glassMat);
+        winL.position.set(-v.w * 0.48, 2.18, -0.35); chassis.add(winL);
+        winR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, v.l * 0.52), glassMat);
+        winR.position.set(v.w * 0.48, 2.18, -0.35); chassis.add(winR);
+
+        doorL = new THREE.Group(); doorL.position.set(-v.w * 0.48, 0.55, v.l * 0.18);
+        const dl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.95, 1.35), paintMat); dl.position.set(0, 0.98, 0.68); doorL.add(dl); chassis.add(doorL);
+
+        doorR = new THREE.Group(); doorR.position.set(v.w * 0.48, 0.55, v.l * 0.18);
+        const dr = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.95, 1.35), paintMat); dr.position.set(0, 0.98, 0.68); doorR.add(dr); chassis.add(doorR);
+
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(v.w * 0.98, 0.16, v.l * 0.96), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+        roof.position.set(0, 2.65, 0); chassis.add(roof);
+
+        if (state.fuelType === 'metan') {
+          [-2.2, -0.8, 0.6, 2.0].forEach(tz => {
+            const rt = makeCylinder(true, 1.8, 0.22); rt.position.set(0, 2.95, tz); chassis.add(rt);
+          });
+        }
+      } else if (v.id === 'kamaz') {
+        const cab = new THREE.Mesh(new THREE.BoxGeometry(v.w * 0.95, 1.85, 2.6), paintMat);
+        cab.position.set(0, 1.45, -v.l * 0.30); chassis.add(cab);
+
+        winL = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.9), glassMat);
+        winL.position.set(-v.w * 0.48, 1.75, -v.l * 0.30); chassis.add(winL);
+        winR = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 0.9), glassMat);
+        winR.position.set(v.w * 0.48, 1.75, -v.l * 0.30); chassis.add(winR);
+
+        doorL = new THREE.Group(); doorL.position.set(-v.w * 0.48, 0.55, -v.l * 0.22);
+        const dl = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.25, 1.05), paintMat); dl.position.set(0, 0.62, -0.5); doorL.add(dl); chassis.add(doorL);
+
+        doorR = new THREE.Group(); doorR.position.set(v.w * 0.48, 0.55, -v.l * 0.22);
+        const dr = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.25, 1.05), paintMat); dr.position.set(0, 0.62, -0.5); doorR.add(dr); chassis.add(doorR);
+
+        trailerGrp = new THREE.Group();
+        trailerGrp.position.set(0, 0, v.l * 0.02);
+        const trailer = new THREE.Mesh(new THREE.BoxGeometry(v.w, 2.55, 6.8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55 }));
+        trailer.position.set(0, 1.85, 2.6); trailerGrp.add(trailer);
+        chassis.add(trailerGrp);
+      } else {
+        const lowerH = v.id === 'damas' ? 1.15 : 0.52;
+        const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(v.w * 0.96, lowerH, v.l * 0.96), paintMat);
+        lowerBody.position.set(0, 0.55 + lowerH / 2, 0); chassis.add(lowerBody);
+
+        doorL = new THREE.Group(); doorL.position.set(-v.w * 0.48, 0.55, 0.45);
+        const dl = new THREE.Mesh(new THREE.BoxGeometry(0.1, lowerH, 1.15), paintMat); dl.position.set(0, lowerH / 2, -0.55); doorL.add(dl);
+        winL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 1.05), glassMat); winL.position.set(0, lowerH + 0.22, -0.55); doorL.add(winL);
+        chassis.add(doorL);
+
+        doorR = new THREE.Group(); doorR.position.set(v.w * 0.48, 0.55, 0.45);
+        const dr = new THREE.Mesh(new THREE.BoxGeometry(0.1, lowerH, 1.15), paintMat); dr.position.set(0, lowerH / 2, -0.55); doorR.add(dr);
+        winR = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 1.05), glassMat); winR.position.set(0, lowerH + 0.22, -0.55); doorR.add(winR);
+        chassis.add(doorR);
+
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(v.w * 0.88, 0.12, v.l * 0.54), paintMat);
+        roof.position.set(0, 0.55 + lowerH + 0.52, 0.15); chassis.add(roof);
+      }
+
+      [-1, 1].forEach(side => {
+        const sideMirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.22), trimMat);
+        sideMirror.position.set(side * (v.w * 0.52), v.cabinY + 0.08, -v.l * 0.24);
+        chassis.add(sideMirror);
+      });
+      const rearMirror = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, 0.05), trimMat);
+      rearMirror.position.set(0, v.cabinY + 0.54, -v.l * 0.14);
+      chassis.add(rearMirror);
+
+      const wind = new THREE.Mesh(new THREE.BoxGeometry(v.w * 0.88, 0.78, 0.05), glassMat);
+      wind.position.set(0, 1.35, -v.l * 0.16); wind.rotation.x = 0.34; chassis.add(wind);
+
+      beaconMesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.18, 0.24), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 2 }));
+      beaconMesh.position.set(0, v.h + 0.12, -0.2); beaconMesh.visible = state.migalka; chassis.add(beaconMesh);
+
+      const dashZ = -v.l * 0.13;
+      const dashY = v.cabinY - 0.18;
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(v.w * 0.86, 0.36, 0.44), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      dash.position.set(0, dashY, dashZ); chassis.add(dash);
+
+      const speedoScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.22), new THREE.MeshBasicMaterial({ map: speedoTex }));
+      speedoScreen.position.set(-0.42, dashY + 0.22, dashZ + 0.16); speedoScreen.rotation.x = -0.25; chassis.add(speedoScreen);
+
+      steerWheelGrp = buildSteeringWheel(state.wheelStyle);
+      steerWheelGrp.position.set(-0.42, dashY + 0.16, dashZ + 0.28); steerWheelGrp.rotation.x = -0.32;
+      chassis.add(steerWheelGrp);
+
+      const monScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.32), new THREE.MeshBasicMaterial({ map: monTex }));
+      monScreen.position.set(0.22, dashY + 0.24, dashZ + 0.18); monScreen.rotation.x = -0.2;
+      chassis.add(monScreen);
+
+      const passSeats = [[0.44, -0.05], [-0.44, 0.78], [0.44, 0.78]];
+      const shirtCols = [0x2563eb, 0xdc2626, 0x16a34a];
+      passSeats.forEach(([px, pz], idx) => {
+        const pm = buildHumanMesh(shirtCols[idx], 0x1e293b);
+        pm.scale.set(0.74, 0.70, 0.74);
+        pm.position.set(px, 0.42, pz);
+        pm.visible = state.jobType !== 'delivery' && state.jobPhase === 'dropoff' && idx < state.jobPassengerCount;
+        chassis.add(pm); cabinPassList.push(pm);
+      });
+
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfde047, emissiveIntensity: state.headlight ? 2.0 : 0.1 });
+      [-1, 1].forEach(s => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), headMat);
+        hl.position.set(s * v.w * 0.36, 0.72, -v.l * 0.49); chassis.add(hl);
+      });
+      headLightBeam = new THREE.SpotLight(0xfef9c3, state.headlight ? 2.4 : 0, 55, Math.PI / 5, 0.45);
+      headLightBeam.position.set(0, 1.1, -v.l * 0.5);
+      headLightBeam.target.position.set(0, 0.2, -v.l * 0.5 - 22);
+      chassis.add(headLightBeam); chassis.add(headLightBeam.target);
+
+      const hazMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+        const hm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.08), hazMat);
+        hm.position.set(sx * v.w * 0.42, 0.74, sz * v.l * 0.49);
+        hm.visible = false;
+        chassis.add(hm);
+        hazardMeshes.push(hm);
+      });
+
+      const tireMat = new THREE.MeshStandardMaterial({ color: 0x090d16 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.75 });
+      const rad = v.id === 'kamaz' ? 0.52 : v.id === 'bus' ? 0.46 : 0.36;
+      [[-v.w * 0.5, rad, -v.l * 0.32], [v.w * 0.5, rad, -v.l * 0.32], [-v.w * 0.5, rad, v.l * 0.32], [v.w * 0.5, rad, v.l * 0.32]].forEach(([wx, wy, wz]) => {
+        const wg = new THREE.Group();
+        const tire = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.28, 18), tireMat); tire.rotation.z = Math.PI / 2; wg.add(tire);
+        const disk = new THREE.Mesh(new THREE.CylinderGeometry(rad * 0.58, rad * 0.58, 0.3, 14), rimMat); disk.rotation.z = Math.PI / 2; wg.add(disk);
+        wg.position.set(wx, wy, wz); chassis.add(wg);
+      });
+    }
+    rebuildCar();
+
+    // VIDEODAGIDEK TURLI XIL REAL KO'RINISHLI MASHINALAR TRAFIKDA
+    const traffic = [];
+    const uzbTrafficColors = [0xf8fafc, 0x0f172a, 0x64748b, 0x0284c7, 0xdc2626, 0xd97706, 0x16a34a];
+    [{ x: 4.2, dir: -1 }, { x: 9.6, dir: -1 }, { x: -4.2, dir: 1 }, { x: -9.6, dir: 1 }].forEach((ln, lIdx) => {
+      for (let i = 0; i < 8; i++) {
+        const isTruck = (i + lIdx) % 4 === 0;
+        const isSuv = !isTruck && (i + lIdx) % 2 === 0;
+        const w = isTruck ? 2.45 : isSuv ? 2.02 : 1.92;
+        const h = isTruck ? 3.1 : isSuv ? 1.66 : 1.42;
+        const l = isTruck ? 9.8 : isSuv ? 4.75 : 4.45;
+        const g = new THREE.Group();
+        const col = uzbTrafficColors[(i * 3 + lIdx) % uzbTrafficColors.length];
+        const mat = new THREE.MeshStandardMaterial({ color: col, metalness: 0.4, roughness: 0.32 });
+        if (isTruck) {
+          const cab = new THREE.Mesh(new THREE.BoxGeometry(w * 0.94, 1.8, 2.3), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.35 }));
+          cab.position.set(0, 1.35, -3.4); g.add(cab);
+          const trl = new THREE.Mesh(new THREE.BoxGeometry(w, 2.4, 6.8), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }));
+          trl.position.set(0, 1.75, 1.2); g.add(trl);
+        } else {
+          const b = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.54, l), mat);
+          b.position.y = 0.72; g.add(b);
+          const c = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, h * 0.42, l * (isSuv ? 0.65 : 0.52)), mat);
+          c.position.y = 1.38; g.add(c);
+          const gl = new THREE.Mesh(new THREE.BoxGeometry(w * 0.89, 0.34, l * 0.48), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1 }));
+          gl.position.y = 1.38; g.add(gl);
+        }
+        const baseYaw = ln.dir === 1 ? Math.PI : 0;
+        g.rotation.y = baseYaw;
+        g.position.set(ln.x, 0, -420 + i * 105 + lIdx * 18);
+        worldGroup.add(g);
+        traffic.push({
+          mesh: g, laneX: ln.x, dir: ln.dir, baseYaw,
+          hw: w / 2, hd: l / 2, maxSpd: isTruck ? 12 : 16, curSpd: 14,
+          slipperyDriver: (i + lIdx) % 3 === 0, skidPhase: i * 1.4
+        });
+      }
+    });
+
+    // MULTIPLAYER BOSHQA O'YINCHILAR MASHINALARI
+    const mpCars = [
+      { mesh: null, x: 4.2, z: -45, phase: 0.4, label: '01 | TOSH-TAXI' },
+      { mesh: null, x: -4.2, z: -130, phase: 1.9, label: '30 | SAM-PRO' }
+    ];
+    mpCars.forEach((mpc, idx) => {
+      const mg = new THREE.Group();
+      const mb = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.82, 4.48), new THREE.MeshStandardMaterial({ color: idx === 0 ? 0xfacc15 : 0x38bdf8, metalness: 0.45, roughness: 0.3 }));
+      mb.position.y = 0.82; mg.add(mb);
+      const mc = new THREE.Mesh(new THREE.BoxGeometry(1.70, 0.58, 2.2), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      mc.position.set(0, 1.44, 0.15); mg.add(mc);
+      mg.visible = false;
+      worldGroup.add(mg);
+      mpc.mesh = mg;
+    });
+
+    const precipCount = 1100;
+    const precipGeo = new THREE.BufferGeometry();
+    const precipPos = new Float32Array(precipCount * 3);
+    for (let i = 0; i < precipCount; i++) {
+      precipPos[i * 3] = (Math.random() - 0.5) * 95;
+      precipPos[i * 3 + 1] = Math.random() * 35;
+      precipPos[i * 3 + 2] = (Math.random() - 0.5) * 95;
+    }
+    precipGeo.setAttribute('position', new THREE.BufferAttribute(precipPos, 3));
+    const precipMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.28, transparent: true, opacity: 0.88 });
+    const precipPoints = new THREE.Points(precipGeo, precipMat); precipPoints.visible = false; scene.add(precipPoints);
+
+    function applyEnvironmentSettings() {
+      const isWinter = state.weather === 'snow' || state.weather === 'winter_pro';
+      groundMat.color.setHex(isWinter ? 0xf1f5f9 : 0x3f6212);
+      roadMat.map = makeProspektTex(isWinter);
+      roadMat.needsUpdate = true;
+
+      if (state.timeMode === 'day') {
+        scene.background.setHex(isWinter ? 0xdbeafe : 0x8ec5fc);
+        scene.fog.color.setHex(isWinter ? 0xe2e8f0 : 0x9ec5e8);
+        hemiLight.intensity = 1.1; sunLight.intensity = 1.35;
+      } else if (state.timeMode === 'sunset') {
+        scene.background.setHex(0xfb923c); scene.fog.color.setHex(0xfdba74);
+        hemiLight.intensity = 0.75; sunLight.intensity = 1.1;
+      } else {
+        scene.background.setHex(0x060b19); scene.fog.color.setHex(0x091124);
+        hemiLight.intensity = 0.28; sunLight.intensity = 0.22;
+      }
+
+      if (state.weather === 'clear') precipPoints.visible = false;
+      else if (state.weather === 'rain') { precipPoints.visible = true; precipMat.color.setHex(0x93c5fd); precipMat.size = 0.18; }
+      else { precipPoints.visible = true; precipMat.color.setHex(0xffffff); precipMat.size = 0.34; }
+    }
+
+    const mapCanvas = document.getElementById('real-map-canvas');
+    const mapCtx = mapCanvas.getContext('2d');
+    function drawRealMap() {
+      const mw = mapCanvas.width, mh = mapCanvas.height;
+      mapCtx.fillStyle = '#0f172a';
+      mapCtx.fillRect(0, 0, mw, mh);
+
+      const scale = 1.15;
+      const cx = mw / 2;
+      const cy = mh * 0.68;
+
+      const toMapX = wx => cx + (wx - carRoot.position.x) * scale;
+      const toMapY = wz => cy + (wz - carRoot.position.z) * scale;
+
+      const roadLeft = toMapX(-ROAD_HALF);
+      const roadW = ROAD_HALF * 2 * scale;
+      mapCtx.fillStyle = '#1e293b';
+      mapCtx.fillRect(roadLeft, 0, roadW, mh);
+
+      mapCtx.fillStyle = '#facc15';
+      mapCtx.fillRect(toMapX(0) - 1, 0, 2, mh);
+
+      mapCtx.fillStyle = '#334155';
+      for (const c of colliders) {
+        mapCtx.fillRect(toMapX(c.x - c.hw), toMapY(c.z - c.hd), c.hw * 2 * scale, c.hd * 2 * scale);
+      }
+
+      for (const st of stations) {
+        mapCtx.fillStyle = st.kind === 'metan' ? '#ef4444' : '#38bdf8';
+        mapCtx.beginPath();
+        mapCtx.arc(toMapX(st.x), toMapY(st.z), 4, 0, Math.PI * 2);
+        mapCtx.fill();
+      }
+
+      for (const rz of radarZones) {
+        const ry = toMapY(rz.z);
+        mapCtx.strokeStyle = '#f97316';
+        mapCtx.lineWidth = 1.5;
+        mapCtx.beginPath();
+        mapCtx.moveTo(roadLeft, ry);
+        mapCtx.lineTo(roadLeft + roadW, ry);
+        mapCtx.stroke();
+      }
+
+      if (state.multiplayerOn) {
+        for (const mpc of mpCars) {
+          mapCtx.fillStyle = '#a855f7';
+          mapCtx.beginPath();
+          mapCtx.arc(toMapX(mpc.mesh.position.x), toMapY(mpc.mesh.position.z), 3.8, 0, Math.PI * 2);
+          mapCtx.fill();
+        }
+      }
+
+      const tx = toMapX(taxiMission.x);
+      const ty = Math.max(8, Math.min(mh - 8, toMapY(taxiMission.z)));
+      mapCtx.fillStyle = state.jobPhase === 'pickup' ? '#facc15' : '#22c55e';
+      mapCtx.beginPath();
+      mapCtx.arc(tx, ty, 4.5, 0, Math.PI * 2);
+      mapCtx.fill();
+
+      mapCtx.save();
+      mapCtx.translate(cx, cy);
+      mapCtx.rotate(-carRoot.rotation.y);
+      mapCtx.fillStyle = '#38bdf8';
+      mapCtx.fillRect(-3.5, -6, 7, 12);
+      mapCtx.restore();
+    }
+
+    const mainMenu = document.getElementById('main-menu');
+    const inGameHud = document.getElementById('in-game-hud');
+    const transportModal = document.getElementById('transport-modal');
+    const modeSelectModal = document.getElementById('mode-select-modal');
+    const settingsModal = document.getElementById('settings-modal');
+    const mpModal = document.getElementById('mp-modal');
+    const catalogBody = document.getElementById('catalog-body');
+
+    function syncMenuInfo() {
+      const v = getCurrentVeh();
+      const fTxt = state.fuelType === 'metan' ? 'METAN (QIZIL)' : state.fuelType === 'propan' ? 'PROPAN (QORA)' : 'BENZIN (2-XIL)';
+      const rTxt = state.hasAntiRadar ? ' • ANTIRADAR' : '';
+      document.getElementById('menu-selected-veh').textContent = `${v.name} • ${fTxt}${rTxt}`;
+      document.getElementById('menu-balance').textContent = `${Math.round(state.balance).toLocaleString('en-US')} so'm`;
+    }
+
+    function renderCatalogTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      if (tab === 'transport') {
+        catalogBody.innerHTML = `<h3 style="color:#facc15;font-size:14px;">O'ZBEK AVTOPARK</h3><div class="veh-grid">` +
+          vehicles.map(v => {
+            const sel = v.id === state.selectedCarId;
+            return `<div class="veh-card ${sel ? 'selected' : ''}" data-vid="${v.id}">
+              <div class="veh-name">${v.name}</div>
+              <div style="font-size:9px;color:#94a3b8;">Max: ${v.maxSpd} km/h</div>
+              ${v.owned ? `<div class="veh-badge">${sel ? 'TANLANGAN' : 'OCHIQ'}</div>` : `<div class="veh-price">${v.price.toLocaleString('en-US')} so'm</div>`}
+            </div>`;
+          }).join('') + `</div>`;
+        catalogBody.querySelectorAll('.veh-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const v = vehicles.find(x => x.id === card.dataset.vid);
+            if (!v.owned) {
+              if (state.balance < v.price) { showToast("Mablag' yetarli emas!"); return; }
+              state.balance -= v.price; v.owned = true;
+            }
+            state.selectedCarId = v.id; rebuildCar(); syncMenuInfo(); renderCatalogTab('transport');
+          });
+        });
+      } else if (tab === 'fuel') {
+        const opts = [
+          { id: 'metan',  t: 'METAN (QIZIL BALON)',  d: 'Faqat metan zaprafkada quyiladi • Kapot ochilib pssss' },
+          { id: 'propan', t: 'PROPAN (QORA BALON)', d: 'Faqat propan zaprafkada quyiladi • Bagajdan quyiladi' },
+          { id: 'benzin', t: 'BENZIN (2-XIL TIZIM)',  d: 'Ham metan, ham propan zaprafkada ishlay oladi' }
+        ];
+        catalogBody.innerHTML = `<h3 style="color:#facc15;font-size:14px;margin-bottom:8px;">YOQILG'I TIZIMI</h3>` +
+          opts.map(o => `<div class="veh-card ${state.fuelType === o.id ? 'selected' : ''}" style="margin-bottom:7px; min-height:auto;" data-f="${o.id}">
+            <div class="veh-name">${o.t}</div><div class="veh-price">${o.d}</div>
+          </div>`).join('');
+        catalogBody.querySelectorAll('[data-f]').forEach(el => {
+          el.addEventListener('click', () => {
+            state.fuelType = el.dataset.f; rebuildCar(); syncMenuInfo(); renderCatalogTab('fuel');
+          });
+        });
+      } else {
+        const radarPrice = 15000;
+        catalogBody.innerHTML = `<h3 style="color:#facc15;font-size:14px;margin-bottom:8px;">ANTIRADAR</h3>
+          <div class="veh-card ${state.hasAntiRadar ? 'selected' : ''}" style="min-height:auto; gap:8px;" id="buy-antiradar-card">
+            <div class="veh-name">📡 GPS ANTIRADAR QURILMASI</div>
+            <div class="veh-price">Yo'ldagi radarlarni oldindan aniqlaydi</div>
+            ${state.hasAntiRadar
+              ? `<div class="veh-badge">SOTIB OLINGAN (FAOL)</div>`
+              : `<div class="veh-price" style="color:#facc15;">Narxi: ${radarPrice.toLocaleString('en-US')} so'm (Bosib oling)</div>`}
+          </div>`;
+        document.getElementById('buy-antiradar-card').addEventListener('click', () => {
+          if (state.hasAntiRadar) { showToast("Antiradar allaqachon sotib olingan!"); return; }
+          if (state.balance < radarPrice) { showToast("Antiradar uchun mablag' yetarli emas!"); return; }
+          state.balance -= radarPrice;
+          state.hasAntiRadar = true;
+          syncMenuInfo();
+          renderCatalogTab('radar');
+          showToast("Antiradar sotib olindi va yoqildi!");
+        });
+      }
+    }
+
+    document.getElementById('btn-open-transport').addEventListener('click', () => { transportModal.classList.add('open'); renderCatalogTab('transport'); });
+    document.getElementById('btn-menu-fuel').addEventListener('click', () => { transportModal.classList.add('open'); renderCatalogTab('fuel'); });
+    document.getElementById('btn-close-transport').addEventListener('click', () => transportModal.classList.remove('open'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => renderCatalogTab(b.dataset.tab)));
+
+    document.getElementById('btn-open-mp').addEventListener('click', () => { resetControls(); mpModal.classList.add('open'); });
+    document.getElementById('btn-close-mp').addEventListener('click', () => mpModal.classList.remove('open'));
+    document.getElementById('btn-mp-connect').addEventListener('click', () => {
+      state.multiplayerOn = !state.multiplayerOn;
+      mpCars.forEach(m => { m.mesh.visible = state.multiplayerOn; });
+      document.getElementById('btn-open-mp').classList.toggle('mp-on', state.multiplayerOn);
+      document.getElementById('mp-room-info').textContent = state.multiplayerOn
+        ? "Holat: Ulangan (UZB-SERVER-01) • 2 haydovchi yo'lda"
+        : "Holat: Ulanmagan • Xaritada boshqa haydovchilar ko'rinadi";
+      showToast(state.multiplayerOn ? "Multiplayer serverga ulandi!" : "Multiplayer o'chirildi");
+    });
+
+    document.getElementById('btn-menu-settings').addEventListener('click', () => { resetControls(); settingsModal.classList.add('open'); });
+    document.getElementById('btn-hud-settings').addEventListener('click', () => { resetControls(); settingsModal.classList.add('open'); });
+    document.getElementById('btn-close-settings').addEventListener('click', () => settingsModal.classList.remove('open'));
+
+    document.querySelectorAll('#set-trans-row .chip-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#set-trans-row .chip-opt').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active'); state.transMode = btn.dataset.trans;
+        document.getElementById('mt-gear-box').classList.toggle('show', state.transMode === 'manual');
+      });
+    });
+
+    document.querySelectorAll('#set-wheel-row .chip-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#set-wheel-row .chip-opt').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active'); state.wheelStyle = btn.dataset.wheel; rebuildCar();
+      });
+    });
+
+    document.querySelectorAll('#set-time-row .chip-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#set-time-row .chip-opt').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active'); state.timeMode = btn.dataset.time; applyEnvironmentSettings();
+      });
+    });
+
+    document.querySelectorAll('#set-weather-row .chip-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#set-weather-row .chip-opt').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active'); state.weather = btn.dataset.weather; applyEnvironmentSettings();
+      });
+    });
+
+    document.getElementById('btn-toggle-migalka').addEventListener('click', () => {
+      state.migalka = !state.migalka;
+      document.getElementById('menu-migalka-status').textContent = state.migalka ? 'Yoqilgan' : "O'chiq";
+      rebuildCar();
+    });
+
+    const btnHazard = document.getElementById('btn-hazard');
+    btnHazard.addEventListener('click', () => {
+      state.hazardOn = !state.hazardOn;
+      btnHazard.classList.toggle('warn', state.hazardOn);
+      showToast(state.hazardOn ? "Avariyniy chiroqlar yoqildi" : "Avariyniy chiroqlar o'chirildi");
+    });
+
+    function applyJobType(job) {
+      state.jobType = job; state.jobPhase = 'pickup'; state.tripKm = 0; state.tripEarned = 0;
+      state.ratePerKm = job === 'regional_taxi' ? 5000 : job === 'delivery' ? 4200 : 3500;
+      generateJobMission(false); rebuildCar(); resetControls();
+    }
+
+    document.getElementById('btn-start-drive').addEventListener('click', () => {
+      initEngineAudio();
+      state.mode = 'drive'; mainMenu.style.display = 'none'; transportModal.classList.remove('open');
+      inGameHud.classList.add('active'); garageRoom.visible = false; worldGroup.visible = true;
+      carRoot.position.set(6.8, 0, 20); carRoot.rotation.y = 0; state.speed = 0;
+      state.carLocked = true; state.engineOn = false; syncKeyButtons();
+      applyJobType('city_taxi');
+      modeSelectModal.classList.add('open');
+    });
+
+    document.getElementById('btn-switch-job').addEventListener('click', () => { resetControls(); modeSelectModal.classList.add('open'); });
+    document.getElementById('btn-new-order').addEventListener('click', () => {
+      resetControls(); state.jobPhase = 'pickup'; state.tripKm = 0; state.tripEarned = 0;
+      generateJobMission(false); rebuildCar(); showToast("Yangi viloyat/shahar zakazi belgilandi!");
+    });
+
+    document.querySelectorAll('#mode-select-modal [data-job]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyJobType(btn.dataset.job);
+        modeSelectModal.classList.remove('open');
+        showToast("Zakaz tayyor! START bosib motorni yoqing.");
+      });
+    });
+
+    document.getElementById('btn-back-garage').addEventListener('click', () => {
+      resetControls(); state.mode = 'garage'; mainMenu.style.display = 'flex'; inGameHud.classList.remove('active');
+      garageRoom.visible = true; worldGroup.visible = false;
+      carRoot.position.set(0, 0, 0); carRoot.rotation.y = 0.45; state.speed = 0; syncMenuInfo();
+    });
+
+    const btnKeyLock = document.getElementById('btn-key-lock');
+    const btnKeyIgn = document.getElementById('btn-key-ign');
+    function syncKeyButtons() {
+      btnKeyLock.textContent = state.carLocked ? '🔒 QULF' : '🔓 OCHIQ';
+      btnKeyLock.className = 'key-btn ' + (state.carLocked ? 'locked' : 'active');
+      btnKeyIgn.textContent = state.engineOn ? '🔑 YONIQ' : '🔑 START';
+      btnKeyIgn.className = 'key-btn ' + (state.engineOn ? 'active' : '');
+    }
+
+    btnKeyLock.addEventListener('click', () => {
+      state.carLocked = !state.carLocked;
+      if (state.carLocked) { state.doorsOpen = false; state.trunkOpen = false; state.hoodOpen = false; }
+      syncKeyButtons();
+      showToast(state.carLocked ? "Mashina qulflandi" : "Mashina qulfi ochildi");
+    });
+
+    btnKeyIgn.addEventListener('click', () => {
+      initEngineAudio();
+      state.engineOn = !state.engineOn;
+      syncKeyButtons();
+      showToast(state.engineOn ? "Motor o't oldi!" : "Motor o'chirildi");
+    });
+
+    document.getElementById('btn-gear-up').addEventListener('click', () => { if (state.manualGear < 6) state.manualGear++; });
+    document.getElementById('btn-gear-dn').addEventListener('click', () => { if (state.manualGear > -1) state.manualGear--; });
+
+    document.getElementById('prox-door-btn').addEventListener('click', () => {
+      resetControls();
+      if (state.carLocked) { showToast("Eshik qulflangan! Avval QULF tugmasini bosing."); return; }
+      state.doorsOpen = !state.doorsOpen;
+      showToast(state.doorsOpen ? "Eshik ochildi" : "Eshik yopildi");
+    });
+
+    document.getElementById('prox-win-btn').addEventListener('click', () => {
+      resetControls();
+      state.windowsOpen = !state.windowsOpen;
+      showToast(state.windowsOpen ? "Oynalar tushirildi" : "Oynalar ko'tarildi");
+    });
+
+    document.getElementById('prox-trunk-btn').addEventListener('click', () => {
+      resetControls();
+      if (state.carLocked) { showToast("Bagaj qulflangan! Avval QULF tugmasini bosing."); return; }
+      state.trunkOpen = !state.trunkOpen;
+      showToast(state.trunkOpen ? "Bagaj ochildi" : "Bagaj yopildi");
+    });
+
+    const btnTaxiAct = document.getElementById('t-taxi-act');
+    btnTaxiAct.addEventListener('click', () => {
+      resetControls();
+      const dist = Math.hypot(carRoot.position.x - taxiMission.x, carRoot.position.z - taxiMission.z);
+      if (dist > 10.5) { showToast("Zakaz nuqtasiga yaqin boring!"); return; }
+      if (Math.abs(state.speed) > 5) { showToast("Mashinani to'xtating!"); return; }
+
+      state.carLocked = false; syncKeyButtons();
+      if (state.jobType === 'delivery') state.trunkOpen = true; else state.doorsOpen = true;
+
+      if (state.jobPhase === 'pickup') {
+        state.jobPhase = 'dropoff'; state.tripKm = 0; state.tripEarned = 0;
+        generateJobMission(true); rebuildCar();
+        showToast(state.jobType === 'delivery' ? "Yuk bagajga ortildi! Manzilga haydang." : `${VILOYATLAR[state.viloyatIndex]} yo'nalishiga zakaz olindi!`);
+      } else {
+        state.jobPhase = 'pickup';
+        const payout = Math.max(5000, Math.round(state.tripEarned));
+        state.balance += payout;
+        state.tripKm = 0; state.tripEarned = 0;
+        generateJobMission(false); rebuildCar();
+        showToast(`Yetkazildi! +${payout.toLocaleString('en-US')} so'm`);
+      }
+      setTimeout(() => {
+        state.doorsOpen = false; state.trunkOpen = false;
+        resetControls();
+      }, 1100);
+    });
+
+    const btnRefuel = document.getElementById('t-refuel');
+    let nearStation = null;
+    btnRefuel.addEventListener('click', () => {
+      resetControls();
+      if (!nearStation) { showToast("Zaprafkaga kiring"); return; }
+
+      // METAN ZAPRAFKA FAQAT METAN VA BENZIN (2-XIL) UCHUN
+      if (nearStation.kind === 'metan' && state.fuelType === 'propan') {
+        showToast("Metan zaprafkada faqat METAN quyiladi! Propan zaprafkaga boring.");
+        return;
+      }
+      // PROPAN ZAPRAFKA FAQAT PROPAN VA BENZIN (2-XIL) UCHUN
+      if (nearStation.kind === 'propan' && state.fuelType === 'metan') {
+        showToast("Propan zaprafkada faqat PROPAN quyiladi! Metan zaprafkaga boring.");
+        return;
+      }
+
+      if (state.balance < 15000) { showToast("Mablag' yetarli emas"); return; }
+      state.balance -= 15000;
+      state.fuelPct = 100;
+
+      if (nearStation.kind === 'metan') {
+        state.hoodOpen = true;
+        playMetanHissSound();
+        setTimeout(() => { state.hoodOpen = false; }, 1600);
+      } else {
+        state.trunkOpen = true;
+        showToast("Bagajdan PROPAN gaz quyilmoqda... (-15,000 so'm)");
+        setTimeout(() => { state.trunkOpen = false; }, 1600);
+      }
+    });
+
+    const monModal = document.getElementById('monitor-modal');
+    document.getElementById('t-mon').addEventListener('click', () => { resetControls(); monModal.classList.add('open'); });
+    document.getElementById('btn-menu-monitor').addEventListener('click', () => monModal.classList.add('open'));
+    document.getElementById('close-mon').addEventListener('click', () => monModal.classList.remove('open'));
+    document.getElementById('yt-play').addEventListener('click', () => {
+      const u = document.getElementById('yt-input').value.trim();
+      const m = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      if (!m || !m[1]) { showToast("To'g'ri YouTube link kiriting"); return; }
+      document.getElementById('yt-frame').src = `https://www.youtube.com/embed/${m[1]}?autoplay=1`;
+    });
+
+    function bindBtn(id, key) {
+      const el = document.getElementById(id);
+      const dn = e => { e.preventDefault(); state[key] = true; el.classList.add('pressed'); };
+      const up = e => { e.preventDefault(); state[key] = false; el.classList.remove('pressed'); };
+      el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', up);
+      el.addEventListener('pointerleave', up); el.addEventListener('pointercancel', up);
+    }
+    bindBtn('c-left', 'left'); bindBtn('c-right', 'right'); bindBtn('c-gas', 'gas'); bindBtn('c-brake', 'brake');
+
+    document.getElementById('c-horn').addEventListener('click', playHornSound);
+    document.getElementById('c-light').addEventListener('click', function() { state.headlight = !state.headlight; this.classList.toggle('active', state.headlight); rebuildCar(); });
+    document.getElementById('t-cam').addEventListener('click', function() {
+      resetControls();
+      state.camMode = state.camMode === 'cabin' ? 'chase' : 'cabin';
+      this.textContent = state.camMode === 'cabin' ? 'Kamera: Salon' : 'Kamera: Tashqi';
+    });
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') state.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd') state.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w') state.gas = true;
+      if (e.key === 'ArrowDown' || e.key === 's') state.brake = true;
+    });
+    window.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') state.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd') state.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w') state.gas = false;
+      if (e.key === 'ArrowDown' || e.key === 's') state.brake = false;
+    });
+    window.addEventListener('blur', resetControls);
+
+    let hitCd = 0;
+    function penalize(pts, msg) {
+      if (hitCd > 0) return;
+      hitCd = 1.0;
+      state.penalty = Math.min(20.0, +(state.penalty + pts).toFixed(1));
+      showToast(`${msg} (+${pts.toFixed(1)} ball)`);
+      if (state.penalty >= 20.0) {
+        state.balance = Math.max(0, state.balance - 50000); state.penalty = 0.0;
+        carRoot.position.set(6.8, 0, 20); carRoot.rotation.y = 0; state.speed = 0; state.lateralVel = 0;
+        showToast("20.0 ball! Jarima maydonchasi (-50,000 so'm)");
+      }
+    }
+
+    function isInsideStationApron(x, z) {
+      return stSpecs.some(s => Math.abs(z - s.z) < 14.5 && ((s.side === 1 && x > 13.5 && x < 31.5) || (s.side === -1 && x < -13.5 && x > -31.5)));
+    }
+
+    function isOnIce(z) {
+      return state.weather === 'snow' || state.weather === 'winter_pro' || iceZones.some(iz => z >= iz.zMin && z <= iz.zMax);
+    }
+
+    function hitCheck(nx, nz) {
+      const v = getCurrentVeh();
+      const hw = v.w * 0.45, hd = v.l * 0.44;
+      if (!isInsideStationApron(nx, nz) && Math.abs(nx) + hw > ROAD_HALF) {
+        penalize(0.5, "Ariq / bordyurga urilish"); return true;
+      }
+      for (const c of colliders) {
+        if (Math.abs(nx - c.x) < hw + c.hw && Math.abs(nz - c.z) < hd + c.hd) {
+          penalize(1.0, "Uyga urilish"); return true;
+        }
+      }
+      for (const t of traffic) {
+        if (Math.abs(nx - t.mesh.position.x) < hw + t.hw && Math.abs(nz - t.mesh.position.z) < hd + t.hd) {
+          penalize(1.2, "To'qnashuv!"); return true;
+        }
+      }
+      return false;
+    }
+
+    let lastT = performance.now(), simClock = 0;
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now; simClock += dt;
+      if (hitCd > 0) hitCd -= dt;
+
+      updateSalonScreens(simClock);
+
+      if (hazardMeshes.length > 0) {
+        const blink = state.hazardOn && Math.floor(simClock * 4) % 2 === 0;
+        hazardMeshes.forEach(hm => { hm.visible = blink; });
+      }
+
+      if (precipPoints.visible) {
+        const pos = precipGeo.attributes.position.array;
+        const fallSpd = state.weather === 'rain' ? 28 : 6.5;
+        for (let i = 0; i < precipCount; i++) {
+          pos[i * 3 + 1] -= fallSpd * dt;
+          if (pos[i * 3 + 1] < 0) {
+            pos[i * 3 + 1] = 32;
+            pos[i * 3] = carRoot.position.x + (Math.random() - 0.5) * 95;
+            pos[i * 3 + 2] = carRoot.position.z + (Math.random() - 0.5) * 95;
+          }
+        }
+        precipGeo.attributes.position.needsUpdate = true;
+      }
+
+      const v = getCurrentVeh();
+      if (doorL) doorL.rotation.y = state.doorsOpen ? 1.15 : 0;
+      if (doorR) doorR.rotation.y = state.doorsOpen ? -1.15 : 0;
+      if (winL) winL.position.y += ((state.windowsOpen ? 0.38 : (v.id === 'bus' ? 2.18 : v.id === 'kamaz' ? 1.75 : 1.15)) - winL.position.y) * Math.min(1, dt * 8);
+      if (winR) winR.position.y += ((state.windowsOpen ? 0.38 : (v.id === 'bus' ? 2.18 : v.id === 'kamaz' ? 1.75 : 1.15)) - winR.position.y) * Math.min(1, dt * 8);
+      if (trunkPiv) trunkPiv.rotation.x += ((state.trunkOpen ? -0.88 : 0) - trunkPiv.rotation.x) * Math.min(1, dt * 8);
+      if (hoodPiv) hoodPiv.rotation.x += ((state.hoodOpen ? 0.75 : 0) - hoodPiv.rotation.x) * Math.min(1, dt * 8);
+      if (steerWheelGrp) steerWheelGrp.rotation.z = state.steer * 0.85;
+      if (trailerGrp) {
+        state.trailerAngle += (-state.steer * 0.22 * Math.min(1, Math.abs(state.speed) / 45) - state.trailerAngle) * Math.min(1, dt * 5);
+        trailerGrp.rotation.y = state.trailerAngle;
+      }
+
+      if (state.mode === 'garage') {
+        carRoot.rotation.y += 0.35 * dt;
+        camera.position.lerp(new THREE.Vector3(0, 2.5, 7.6), Math.min(1, dt * 6));
+        camera.lookAt(0, 1.1, 0);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      if (state.multiplayerOn) {
+        for (const mpc of mpCars) {
+          mpc.phase += dt * 1.4;
+          mpc.mesh.position.z -= 13 * dt;
+          mpc.mesh.position.x = mpc.x + Math.sin(mpc.phase) * 0.6;
+          if (mpc.mesh.position.z < -500) mpc.mesh.position.z = 500;
+        }
+      }
+
+      const cycle = simClock % 33;
+      const sigState = cycle < 16 ? 'green' : cycle < 19 ? 'yellow' : 'red';
+      trafficLights.forEach(tl => {
+        tl.state = sigState;
+        if (sigState === 'green') tl.fined = false;
+        tl.bulbs.forEach(b => {
+          b.rB.material.color.setHex(sigState === 'red' ? 0xef4444 : 0x3f0a0a);
+          b.yB.material.color.setHex(sigState === 'yellow' ? 0xfacc15 : 0x3b2604);
+          b.gB.material.color.setHex(sigState === 'green' ? 0x22c55e : 0x052e16);
+        });
+        if (sigState === 'red' && !tl.fined && Math.abs(carRoot.position.z - tl.z) < 2.2 && Math.abs(state.speed) > 10) {
+          tl.fined = true; penalize(2.0, "Qizil chiroqdan o'tildi!");
+        }
+      });
+
+      let radarNear = false;
+      for (const rz of radarZones) {
+        const dz = rz.z - carRoot.position.z;
+        if (dz < 0 && dz > -75 && state.hasAntiRadar) {
+          radarNear = true;
+        }
+        if (Math.abs(carRoot.position.z - rz.z) < 3.0) {
+          if (!rz.fined && Math.abs(state.speed) > rz.speedLimit) {
+            rz.fined = true;
+            penalize(1.5, `Radar! Tezlik ${rz.speedLimit} km/h dan oshdi!`);
+          }
+        } else if (Math.abs(carRoot.position.z - rz.z) > 25) {
+          rz.fined = false;
+        }
+      }
+      document.getElementById('antiradar-alert').classList.toggle('show', radarNear);
+
+      const ts = (state.left ? 1 : 0) - (state.right ? 1 : 0);
+      state.steer += (ts - state.steer) * Math.min(1, dt * 12);
+
+      let maxAllowedSpd = v.maxSpd;
+      let gearLabel = 'AT • N';
+      if (state.transMode === 'auto') {
+        const g = state.speed < -1 ? 'R' : state.speed < 2 ? 'N' : Math.min(6, Math.floor(state.speed / 42) + 1);
+        gearLabel = `AT • ${g}`;
+      } else {
+        const g = state.manualGear;
+        gearLabel = `MT • ${g === -1 ? 'R' : g === 0 ? 'N' : g}`;
+        const caps = { '-1': 35, 0: 0, 1: 45, 2: 85, 3: 130, 4: 175, 5: 215, 6: 250 };
+        maxAllowedSpd = Math.min(v.maxSpd, caps[g] || 0);
+      }
+
+      if (state.gas && !state.engineOn && Math.random() < 0.04) {
+        showToast("Kalitni yoqing (🔑 START)!");
+      }
+
+      if (state.gas && state.engineOn && state.fuelPct > 0.2) {
+        if (state.transMode === 'manual' && state.manualGear === -1) {
+          state.speed = Math.max(-35, state.speed - v.torque * dt * 1.4);
+        } else if (maxAllowedSpd > 0) {
+          state.speed = Math.min(maxAllowedSpd, state.speed + v.torque * dt * 1.85);
+        }
+        state.fuelPct = Math.max(0, state.fuelPct - 0.35 * dt * (Math.abs(state.speed) / 70 + 0.2));
+      } else if (state.brake) {
+        state.speed = Math.max(-35, state.speed - 75 * dt);
+      } else {
+        state.speed *= Math.pow(0.42, dt);
+        if (Math.abs(state.speed) < 0.4) state.speed = 0;
+      }
+
+      if (engineOsc && engineGain) {
+        if (!state.engineOn) {
+          engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+        } else {
+          const rpmRatio = Math.min(1, Math.abs(state.speed) / 250 + (state.gas ? 0.22 : 0.05));
+          engineOsc.frequency.setTargetAtTime(42 + rpmRatio * 135, audioCtx.currentTime, 0.06);
+          engineGain.gain.setTargetAtTime(0.025 + rpmRatio * 0.04, audioCtx.currentTime, 0.06);
+        }
+      }
+
+      const icy = isOnIce(carRoot.position.z);
+      const mps = state.speed / 3.6;
+      if (Math.abs(mps) > 0.25) {
+        const grip = icy ? 0.65 : 1.0;
+        const tf = (state.speed >= 0 ? 1 : -1) * Math.min(1, Math.abs(mps) / 6);
+        carRoot.rotation.y += state.steer * 1.38 * grip * tf * dt;
+        if (icy && Math.abs(state.steer) > 0.25 && Math.abs(state.speed) > 40) {
+          state.lateralVel += -state.steer * (Math.abs(mps) * 0.14) * dt;
+        }
+      }
+      state.lateralVel *= Math.pow(icy ? 0.25 : 0.001, dt);
+      if (Math.abs(state.lateralVel) < 0.02) state.lateralVel = 0;
+
+      const sinY = Math.sin(carRoot.rotation.y);
+      const cosY = Math.cos(carRoot.rotation.y);
+      const nx = carRoot.position.x - sinY * mps * dt + cosY * state.lateralVel * dt;
+      const nz = carRoot.position.z - cosY * mps * dt - sinY * state.lateralVel * dt;
+
+      if (!hitCheck(nx, nz)) {
+        const stepMeters = Math.hypot(nx - carRoot.position.x, nz - carRoot.position.z);
+        carRoot.position.x = nx; carRoot.position.z = nz;
+        if (state.jobPhase === 'dropoff' && stepMeters > 0) {
+          const kmStep = stepMeters / 1000;
+          state.tripKm += kmStep;
+          state.tripEarned += kmStep * state.ratePerKm;
+        }
+      } else {
+        state.speed = -state.speed * 0.2;
+        state.lateralVel = 0;
+      }
+
+      for (let i = 0; i < traffic.length; i++) {
+        const t = traffic[i];
+        let targetSpd = t.maxSpd;
+        for (const tl of trafficLights) {
+          if (tl.state !== 'green') {
+            const distToStop = t.dir === -1 ? (t.mesh.position.z - (tl.z + 6.5)) : ((tl.z - 6.5) - t.mesh.position.z);
+            if (distToStop > 0 && distToStop < 26) targetSpd = 0;
+          }
+        }
+        for (let j = 0; j < traffic.length; j++) {
+          if (i === j || traffic[j].laneX !== t.laneX) continue;
+          const gap = t.dir === -1 ? (t.mesh.position.z - traffic[j].mesh.position.z) : (traffic[j].mesh.position.z - t.mesh.position.z);
+          if (gap > 0 && gap < 11.5) targetSpd = 0;
+        }
+        t.curSpd += (targetSpd - t.curSpd) * Math.min(1, dt * 4.5);
+        t.mesh.position.z += t.dir * t.curSpd * dt;
+
+        if (t.slipperyDriver && isOnIce(t.mesh.position.z) && t.curSpd > 3) {
+          t.skidPhase += dt * 3.2;
+          t.mesh.position.x = t.laneX + Math.sin(t.skidPhase) * 0.95;
+          t.mesh.rotation.y = t.baseYaw + Math.cos(t.skidPhase) * 0.16;
+        } else {
+          t.mesh.position.x += (t.laneX - t.mesh.position.x) * Math.min(1, dt * 4);
+          t.mesh.rotation.y += (t.baseYaw - t.mesh.rotation.y) * Math.min(1, dt * 4);
+        }
+
+        if (t.mesh.position.z < -540) t.mesh.position.z = 540;
+        if (t.mesh.position.z > 540) t.mesh.position.z = -540;
+      }
+
+      document.getElementById('proximity-bar').classList.toggle('show', state.camMode === 'chase');
+
+      nearStation = stations.find(s => Math.hypot(carRoot.position.x - s.x, carRoot.position.z - s.z) <= s.radius) || null;
+      btnRefuel.textContent = nearStation ? `${nearStation.kind.toUpperCase()} ZAPR: QUYISH` : 'Zaprafka: Uzoqda';
+      btnRefuel.classList.toggle('ready-green', !!nearStation);
+
+      const vilName = VILOYATLAR[state.viloyatIndex];
+      const distText = state.jobType === 'regional_taxi' ? '882919292922991929292 m' : `${Math.round(Math.hypot(carRoot.position.x - taxiMission.x, carRoot.position.z - taxiMission.z))} m`;
+      const badgeStr = state.jobType === 'regional_taxi' ? `VILOYAT (${vilName})` : state.jobType === 'delivery' ? 'DASTAVKA' : 'TAKSI';
+      document.getElementById('order-badge').textContent = badgeStr;
+      document.getElementById('order-text').textContent = state.jobPhase === 'pickup' ? "Zakazga boring" : `${vilName}ga boring`;
+      document.getElementById('order-dist').textContent = distText;
+
+      const taxiDist = Math.round(Math.hypot(carRoot.position.x - taxiMission.x, carRoot.position.z - taxiMission.z));
+      if (taxiDist <= 10.5) {
+        btnTaxiAct.textContent = state.jobPhase === 'pickup' ? 'ZAKAZNI OLISH' : 'MANZILGA TOPSHIRISH';
+        btnTaxiAct.classList.add('ready-green');
+      } else {
+        btnTaxiAct.textContent = state.jobType === 'regional_taxi' ? `VILOYAT: ${vilName}` : `${badgeStr}: ${taxiDist} m`;
+        btnTaxiAct.classList.remove('ready-green');
+      }
+
+      carRoot.updateMatrixWorld();
+      if (state.camMode === 'cabin') {
+        const eye = new THREE.Vector3(-0.34, v.cabinY + 0.34, v.cabinZ + 0.16).applyMatrix4(carRoot.matrixWorld);
+        const lk = new THREE.Vector3(-0.18, v.cabinY + 0.06, v.cabinZ - 10.0).applyMatrix4(carRoot.matrixWorld);
+        camera.position.copy(eye);
+        camera.lookAt(lk);
+      } else {
+        const ch = new THREE.Vector3(0, v.h + 2.4, v.l * 0.95 + 4.2).applyMatrix4(carRoot.matrixWorld);
+        const lk = new THREE.Vector3(0, v.h * 0.65, -7.0).applyMatrix4(carRoot.matrixWorld);
+        camera.position.lerp(ch, Math.min(1, dt * 12));
+        camera.lookAt(lk);
+      }
+
+      sunLight.position.set(carRoot.position.x + 40, 65, carRoot.position.z + 30);
+      sunLight.target.position.copy(carRoot.position);
+      sunLight.target.updateMatrixWorld();
+
+      drawRealMap();
+
+      document.getElementById('hud-bal').textContent = `${Math.round(state.balance).toLocaleString('en-US')} so'm`;
+      document.getElementById('hud-meter').textContent = `Hisob: ${Math.round(state.tripEarned).toLocaleString('en-US')} so'm (${state.tripKm.toFixed(1)} km)`;
+      document.getElementById('hud-fuel').textContent = `${state.fuelType.toUpperCase()}: ${Math.round(state.fuelPct)}%`;
+      document.getElementById('hud-pen').textContent = `Ball: ${state.penalty.toFixed(1)}/20`;
+      document.getElementById('c-spd').textContent = Math.round(Math.abs(state.speed));
+      document.getElementById('c-gear').textContent = gearLabel;
+
+      renderer.render(scene, camera);
+    }
+
+    syncMenuInfo();
+    applyEnvironmentSettings();
+    requestAnimationFrame(loop);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
